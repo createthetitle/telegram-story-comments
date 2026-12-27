@@ -1,0 +1,48 @@
+name: iOS
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'StoryComments/**'
+      - 'StoryComments.xcodeproj/**'
+      - 'assets/**'
+      - 'Tests/**'
+      - '.github/workflows/ios.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check sorting, reactions and posting
+        run: |
+          xcodebuild -version
+          xcrun swiftc StoryComments/Discussion.swift Tests/DiscussionTests.swift -o "$RUNNER_TEMP/checks"
+          "$RUNNER_TEMP/checks"
+      - name: Build for iPhone Simulator
+        run: |
+          xcodebuild -project StoryComments.xcodeproj -target StoryComments \
+            -configuration Debug -sdk iphonesimulator ONLY_ACTIVE_ARCH=NO \
+            CONFIGURATION_BUILD_DIR="$RUNNER_TEMP/products" build
+          app="$RUNNER_TEMP/products/StoryComments.app"
+          test -x "$app/StoryComments"
+          for image in assets/*.webp assets/*.jpg; do
+            test -s "$app/$(basename "$image")"
+          done
+      - name: Install and launch in Simulator
+        run: |
+          device=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          devices = json.load(sys.stdin)["devices"]
+          print(next(item["udid"] for os, group in devices.items() if "iOS-26" in os
+                     for item in group if item["name"].startswith("iPhone")))')
+          xcrun simctl bootstatus "$device" -b
+          xcrun simctl install "$device" "$RUNNER_TEMP/products/StoryComments.app"
+          xcrun simctl launch "$device" com.createthetitle.StoryComments
+          sleep 5
+          xcrun simctl spawn "$device" launchctl list | grep -E '^[0-9]+.*com\.createthetitle\.StoryComments'
