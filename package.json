@@ -1,0 +1,14 @@
+{
+  "name": "telegram-story-comments",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A playable Telegram Story Comments concept and deterministic 4K demo",
+  "scripts": {
+    "build": "node build.cjs",
+    "test": "node build.cjs && node test.cjs",
+    "render": "node build.cjs && node render.cjs"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1"
+  }
+}
