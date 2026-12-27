@@ -12,20 +12,27 @@ on:
 permissions:
   contents: read
 jobs:
-  build:
-    runs-on: macos-26
-    timeout-minutes: 12
+  discussion:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
       - name: Check sorting, reactions and posting
         run: |
-          xcodebuild -version
-          xcrun swiftc StoryComments/Discussion.swift Tests/DiscussionTests.swift -o "$RUNNER_TEMP/checks"
+          swiftc StoryComments/Discussion.swift Tests/DiscussionTests.swift -o "$RUNNER_TEMP/checks"
           "$RUNNER_TEMP/checks"
+  build:
+    runs-on: macos-26-intel
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
       - name: Build for iPhone Simulator
         run: |
+          xcodebuild -version
           xcodebuild -project StoryComments.xcodeproj -target StoryComments \
             -configuration Debug -sdk iphonesimulator ONLY_ACTIVE_ARCH=NO \
             CONFIGURATION_BUILD_DIR="$RUNNER_TEMP/products" build
